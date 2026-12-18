@@ -8,7 +8,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_') // process.env wins over .env files
   const target = String(env.VITE_DEV_API || 'http://localhost:4000').replace(/\/+$/, '')
   return {
-    base: '/admin/',
+    // Served by the backend under /admin/; deployed on its own domain (Vercel sets VERCEL=1) it lives at the root.
+    base: env.VITE_BASE || (process.env.VERCEL ? '/' : '/admin/'),
     plugins: [react()],
     server: {
       port: 5174,
