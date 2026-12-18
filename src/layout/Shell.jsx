@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth.jsx'
 import { Icon, IconButton } from '../ui/index.jsx'
@@ -42,7 +42,6 @@ function Shell() {
     return () => document.removeEventListener('keydown', k)
   }, [open])
   const title = loc.pathname === '/' ? 'Dashboard' : TITLES.find(([p]) => loc.pathname.startsWith(p))?.[1] || ''
-  const initials = (admin?.name || admin?.email || '?').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase()
 
   return (
     <div className={`app${open ? ' nav-open' : ''}`}>
@@ -69,7 +68,7 @@ function Shell() {
         </nav>
         <div className="sidebar-foot">
           <div className="me">
-            <span className="avatar" aria-hidden="true">{initials}</span>
+            <span className="avatar" aria-hidden="true"><Icon name="user" size={18} /></span>
             <div style={{ minWidth: 0 }}>
               <b className="truncate">{admin?.name || 'Admin'}</b>
               <small>{admin?.role}</small>
@@ -85,12 +84,53 @@ function Shell() {
         <header className="topbar">
           <IconButton label={open ? 'Close menu' : 'Open menu'} icon={open ? 'close' : 'menu'} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="primary-nav" />
           <span className="ttl">{title}</span>
-          <span className="avatar" aria-hidden="true" title={admin?.email}>{initials}</span>
+          <ProfileMenu admin={admin} onLogout={logout} />
         </header>
         <main id="main" className="content" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
+    </div>
+  )
+}
+
+const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', staff: 'Staff (view only)' }
+
+/** Top-bar profile button (phones and tablets): who is signed in, a link to the account page and sign out. */
+function ProfileMenu({ admin, onLogout }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  const btnRef = useRef(null)
+  const loc = useLocation()
+  useEffect(() => { setOpen(false) }, [loc.pathname])
+  useEffect(() => {
+    if (!open) return undefined
+    const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const key = (e) => { if (e.key === 'Escape') { setOpen(false); btnRef.current?.focus() } }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key) }
+  }, [open])
+  const name = admin?.name || 'Admin'
+  return (
+    <div className="profile" ref={ref}>
+      <button ref={btnRef} type="button" className="profile-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${name}`} onClick={() => setOpen((o) => !o)}>
+        <Icon name="user" size={20} />
+      </button>
+      {open ? (
+        <div className="profile-menu" role="menu" aria-label="Account">
+          <div className="profile-head">
+            <span className="avatar lg" aria-hidden="true"><Icon name="user" size={22} /></span>
+            <div style={{ minWidth: 0 }}>
+              <b className="truncate">{name}</b>
+              {admin?.email ? <small className="wrap-anywhere">{admin.email}</small> : null}
+              {admin?.role && (ROLE_LABEL[admin.role] || admin.role).toLowerCase() !== name.toLowerCase() ? <span className="role-chip">{ROLE_LABEL[admin.role] || admin.role}</span> : null}
+            </div>
+          </div>
+          <Link role="menuitem" to="/account" className="profile-item"><Icon name="user" size={18} />My account</Link>
+          <button role="menuitem" type="button" className="profile-item danger" onClick={onLogout}><Icon name="logout" size={18} />Sign out</button>
+        </div>
+      ) : null}
     </div>
   )
 }
