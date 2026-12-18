@@ -47,8 +47,8 @@ export default function Inventory() {
     { key: 'reserved', header: 'Reserved', num: true, cell: (r) => formatNumber(r.reserved) },
     { key: 'available', header: 'Available', num: true, cell: (r) => <b>{formatNumber(r.available)}</b> },
     { key: 'status', header: 'Level', cell: (r) => (r.available === 0 ? <Chip tone="err">Out of stock</Chip> : r.low ? <Chip tone="warn">Low stock</Chip> : <Chip tone="ok">In stock</Chip>) },
-    { key: 'threshold', header: 'Low at', num: true, cell: (r) => <InlineNumber value={r.lowStockThreshold} label={`low-stock threshold for ${r.name}`} onSave={(v) => saveThreshold(r, v)} /> },
-    { key: 'backorder', header: 'Backorder', cell: (r) => <Switch label={<span className="sr-only">Allow backorder for {r.name}</span>} checked={r.allowBackorder} onChange={(v) => saveBackorder(r, v)} /> },
+    { key: 'threshold', header: 'Low at', num: true, cell: (r) => <InlineNumber value={r.lowStockThreshold} label={`low-stock threshold for ${r.name}`} disabled={!can.write} onSave={(v) => saveThreshold(r, v)} /> },
+    { key: 'backorder', header: 'Backorder', cell: (r) => <Switch label={<span className="sr-only">Allow backorder for {r.name}</span>} checked={r.allowBackorder} disabled={!can.write} onChange={(v) => saveBackorder(r, v)} /> },
     { key: 'actions', header: <span className="sr-only">Actions</span>, label: '', cell: (r) => <div className="row" style={{ justifyContent: 'flex-end' }}><Button size="sm" variant="primary" onClick={() => setAdjust(r)}>Adjust</Button><Button size="sm" icon="history" onClick={() => setHistory(r)}>History</Button></div> },
   ]
 

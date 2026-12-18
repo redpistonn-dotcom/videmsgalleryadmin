@@ -291,6 +291,7 @@ function SpecsTab({ f, setF, error }) {
 /* ───────── Stock (existing products) ───────── */
 function StockTab({ product, onProduct }) {
   const toast = useToast()
+  const { can } = useAuth() // staff adjust quantities; the stock rules (threshold, per-finish counting) need an admin
   const s = product.stock || { onHand: 0, reserved: 0, available: 0, lowStockThreshold: 3 }
   const byFinish = !!product.stockByFinish
   const finishes = (product.finishes || []).map((x) => ({ id: x.id, name: x.name, tone: x.tone, isActive: x.isActive, ...(x.stock || { onHand: 0, reserved: 0, available: 0 }) }))
@@ -329,7 +330,7 @@ function StockTab({ product, onProduct }) {
         {[['On hand', s.onHand], ['Reserved by open orders', s.reserved], ['Available to sell', s.available]].map(([l, v]) => <div key={l} className="card stat"><span className="label">{l}{byFinish ? ' (all finishes)' : ''}</span><span className="value">{formatNumber(v)}</span></div>)}
       </div>
       <div className="field" style={{ marginBottom: 16 }}>
-        <Switch label="Count stock per finish" checked={byFinish} disabled={modeBusy} onChange={setMode} />
+        <Switch label="Count stock per finish" checked={byFinish} disabled={modeBusy || !can.write} onChange={setMode} />
         <div className="hint">{byFinish ? 'Each finish has its own count; customers cannot order a finish that has run out. Combos take units from the first finish.' : 'Turn on when finishes are stocked separately (for example Teak and Walnut).'}</div>
         {modeErr ? <div className="err" role="alert"><Icon name="alert" size={16} />{modeErr}</div> : null}
       </div>
@@ -358,7 +359,7 @@ function StockTab({ product, onProduct }) {
       </div>
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <Field label="Low-stock threshold" error={thrErr} hint="Flag as low when available units reach this number"><Input inputMode="numeric" value={thr} onChange={(e) => setThr(e.target.value)} style={{ maxWidth: 160 }} /></Field>
-        <Button onClick={saveThr} loading={busy} disabled={thr === String(s.lowStockThreshold)}>Save threshold</Button>
+        <Button onClick={saveThr} loading={busy} disabled={!can.write || thr === String(s.lowStockThreshold)}>Save threshold</Button>
       </div>
       <AdjustStockModal open={!!adjust} row={adjust ? { ...row, finishId: adjust.finishId } : row} onClose={() => setAdjust(null)}
         onDone={async (r) => { setAdjust(null); await refresh(); toast.success(`Stock updated: ${r.onHand} on hand${byFinish ? ' in total' : ''}.`) }} />
