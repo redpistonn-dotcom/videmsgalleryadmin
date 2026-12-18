@@ -4,6 +4,16 @@ import { useAuth } from '../lib/auth.jsx'
 
 let googleScriptLoad
 
+// Google Identity Services keeps one configuration per page. Initialise it once per client id and send the sign-in
+// callback to whichever button is mounted now (initialising on every mount/render makes GSI warn and misbehave).
+let gsiClientId = null
+let gsiHandler = null
+function initGoogle(clientId) {
+  if (gsiClientId === clientId) return
+  window.google.accounts.id.initialize({ client_id: clientId, auto_select: false, callback: (response) => gsiHandler?.(response) })
+  gsiClientId = clientId
+}
+
 function loadGoogleScript() {
   if (window.google?.accounts?.id) return Promise.resolve()
   if (!googleScriptLoad) {
@@ -55,10 +65,7 @@ export default function GoogleSignIn({ onComplete }) {
     let active = true
     loadGoogleScript().then(() => {
       if (!active || !window.google?.accounts?.id) return
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        auto_select: false,
-        callback: async (response) => {
+      gsiHandler = async (response) => {
           if (!response?.credential || busyRef.current) {
             if (!response?.credential) setError('Google did not return a sign-in credential. Please try again.')
             return
@@ -75,8 +82,8 @@ export default function GoogleSignIn({ onComplete }) {
             setBusy(false)
             busyRef.current = false
           }
-        },
-      })
+      }
+      initGoogle(clientId)
       window.google.accounts.id.renderButton(button, {
         type: 'standard',
         theme: 'outline',
